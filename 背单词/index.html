@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>高考词汇背诵</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">上海高考英语</p>
+      <h1>背单词</h1>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="filters" id="filters"></div>
+
+  <main>
+    <article class="card" id="card">
+      <p class="progress" id="progress"></p>
+      <h2 class="word" id="word"></h2>
+      <p class="phonetic" id="phonetic"></p>
+      <ul class="senses" id="senses"></ul>
+      <section class="example">
+        <p class="label">例句</p>
+        <p class="sentence" id="example"></p>
+        <p class="sentence-zh" id="example-zh"></p>
+      </section>
+    </article>
+
+    <div class="marks" id="marks">
+      <button type="button" data-mark="unknown">不会</button>
+      <button type="button" data-mark="familiar">眼熟</button>
+      <button type="button" data-mark="known">会</button>
+    </div>
+
+    <div class="nav">
+      <button type="button" id="prev">上一个</button>
+      <button type="button" id="replay" class="replay">再读一遍</button>
+      <button type="button" id="next">下一个</button>
+    </div>
+  </main>
+
+  <button type="button" class="start" id="start">开始背诵</button>
+
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
