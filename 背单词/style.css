@@ -97,14 +97,81 @@ h1 {
   min-height: 460px;
 }
 
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .progress {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
 }
 
+.peek {
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #315c45;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.peek:hover { background: rgba(49, 92, 69, 0.08); }
+
+.peek svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.peek .eye-on circle { fill: currentColor; stroke: none; }
+.peek .eye-off { display: none; }
+
+.card.concealed .peek .eye-on { display: none; }
+.card.concealed .peek .eye-off { display: block; }
+
+.card.concealed .word,
+.card.concealed .sentence {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: #e4ece4;
+  border-radius: 14px;
+  user-select: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.card.concealed .word {
+  font-size: 42px;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+.word-row, .sentence-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.word-row { margin-top: 8px; }
+.sentence-row { margin-top: 8px; }
+
 .word {
-  margin: 8px 0 0;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
   font-family: "Iowan Old Style", Palatino, "Songti SC", serif;
   font-size: clamp(56px, 9vw, 104px);
   line-height: 0.95;
@@ -112,6 +179,35 @@ h1 {
   font-weight: 700;
   word-break: break-word;
 }
+
+.speak {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #315c45;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+}
+
+.speak:hover { background: rgba(49, 92, 69, 0.08); }
+.speak:disabled { opacity: 0.35; cursor: default; }
+
+.speak svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.speak .horn { fill: currentColor; stroke: none; }
 
 .phonetic {
   margin: 14px 0 0;
@@ -156,7 +252,9 @@ h1 {
 }
 
 .sentence {
-  margin: 8px 0 0;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
   font-size: 22px;
   line-height: 1.5;
 }
@@ -175,7 +273,7 @@ h1 {
 }
 
 .marks { grid-template-columns: repeat(3, 1fr); }
-.nav { grid-template-columns: 1fr 1.2fr 1fr; margin-bottom: 28px; }
+.nav { grid-template-columns: 1fr 1fr; margin-bottom: 28px; }
 
 .marks button, .nav button, .start {
   border: 0;
@@ -200,11 +298,6 @@ h1 {
   background: white;
   font-size: 18px;
   font-weight: 650;
-}
-
-.replay {
-  background: #17382a !important;
-  color: white;
 }
 
 .start {

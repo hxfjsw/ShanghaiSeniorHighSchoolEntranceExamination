@@ -1,6 +1,7 @@
 const MARK_KEY = "gaokao-vocab-marks";
 const INDEX_KEY = "gaokao-vocab-index";
 const FILTER_KEY = "gaokao-vocab-filter";
+const REVEAL_KEY = "gaokao-vocab-reveal";
 const FILTERS = [
   ["all", "全部"],
   ["unknown", "不会"],
@@ -16,6 +17,7 @@ let order = [];
 let cursor = 0;
 let started = false;
 let speakToken = 0;
+let revealed = localStorage.getItem(REVEAL_KEY) !== "0";
 
 const wordEl = document.querySelector("#word");
 const phoneticEl = document.querySelector("#phonetic");
@@ -26,6 +28,10 @@ const progressEl = document.querySelector("#progress");
 const statsEl = document.querySelector("#stats");
 const filtersEl = document.querySelector("#filters");
 const startEl = document.querySelector("#start");
+const cardEl = document.querySelector("#card");
+const peekEl = document.querySelector("#peek");
+const speakWordEl = document.querySelector("#speak-word");
+const speakExampleEl = document.querySelector("#speak-example");
 
 function loadMarks() {
   try {
@@ -89,9 +95,18 @@ function current() {
   return order[cursor];
 }
 
+function applyReveal() {
+  cardEl.classList.toggle("concealed", !revealed);
+  peekEl.setAttribute("aria-pressed", revealed ? "true" : "false");
+  const label = revealed ? "隐藏单词和例句" : "显示单词和例句";
+  peekEl.setAttribute("aria-label", label);
+  peekEl.title = label;
+}
+
 function render() {
   renderFilters();
   renderStats();
+  applyReveal();
   const item = current();
   document.querySelectorAll("#marks button").forEach((button) => {
     button.classList.toggle("selected", item && marks[item.word] === button.dataset.mark);
@@ -104,8 +119,12 @@ function render() {
     sensesEl.replaceChildren();
     exampleEl.textContent = "";
     exampleZhEl.textContent = "";
+    speakWordEl.disabled = true;
+    speakExampleEl.disabled = true;
     return;
   }
+  speakWordEl.disabled = false;
+  speakExampleEl.disabled = !item.example;
   wordEl.className = "word";
   progressEl.textContent = `${cursor + 1} / ${order.length}`;
   wordEl.textContent = item.word;
@@ -161,23 +180,24 @@ function utter(text, rate) {
   return utterance;
 }
 
-function speakCurrent() {
-  const item = current();
+function speakParts(parts) {
+  const playlist = parts.filter((part) => part.text);
   const token = ++speakToken;
   const synth = window.speechSynthesis;
-  if (!item || !synth) return;
+  if (!playlist.length || !synth) return;
   synth.cancel();
   const start = () => {
     if (token !== speakToken) return;
-    const wordUtterance = utter(item.word, 0.95);
-    wordUtterance.onend = () => {
-      if (token !== speakToken || !item.example) return;
-      window.setTimeout(() => {
-        if (token !== speakToken) return;
-        synth.speak(utter(item.example, 1));
-      }, 320);
+    const play = (index) => {
+      if (token !== speakToken || index >= playlist.length) return;
+      const utterance = utter(playlist[index].text, playlist[index].rate);
+      utterance.onend = () => {
+        if (token !== speakToken || index + 1 >= playlist.length) return;
+        window.setTimeout(() => play(index + 1), 320);
+      };
+      synth.speak(utterance);
     };
-    synth.speak(wordUtterance);
+    play(0);
     window.setTimeout(() => synth.resume(), 250);
   };
   if (pickVoice()) {
@@ -191,6 +211,21 @@ function speakCurrent() {
   synth.addEventListener("voiceschanged", onVoices);
   synth.getVoices();
   window.setTimeout(onVoices, 600);
+}
+
+function speakCurrent() {
+  const item = current();
+  if (!item) return;
+  speakParts([
+    { text: item.word, rate: 0.95 },
+    { text: item.example, rate: 1 },
+  ]);
+}
+
+function beginSpeaking(parts) {
+  started = true;
+  startEl.classList.add("hidden");
+  speakParts(parts);
 }
 
 function move(step) {
@@ -208,12 +243,21 @@ function mark(value) {
   render();
 }
 
+peekEl.addEventListener("click", () => {
+  revealed = !revealed;
+  localStorage.setItem(REVEAL_KEY, revealed ? "1" : "0");
+  applyReveal();
+});
+
 document.querySelector("#prev").addEventListener("click", () => move(-1));
 document.querySelector("#next").addEventListener("click", () => move(1));
-document.querySelector("#replay").addEventListener("click", () => {
-  started = true;
-  startEl.classList.add("hidden");
-  speakCurrent();
+speakWordEl.addEventListener("click", () => {
+  const item = current();
+  if (item) beginSpeaking([{ text: item.word, rate: 0.95 }]);
+});
+speakExampleEl.addEventListener("click", () => {
+  const item = current();
+  if (item?.example) beginSpeaking([{ text: item.example, rate: 1 }]);
 });
 document.querySelector("#marks").addEventListener("click", (event) => {
   const button = event.target.closest("button");
