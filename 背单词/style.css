@@ -36,15 +36,15 @@ button, select {
 .top {
   display: flex;
   justify-content: space-between;
-  gap: 24px;
-  align-items: end;
-  padding: 28px 0 12px;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0 8px;
 }
 
-.levels {
+.controls, .levels {
   display: flex;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
 }
 
 .levels button {
@@ -62,19 +62,6 @@ button, select {
   background: var(--ink);
   color: white;
   border-color: var(--ink);
-}
-
-.eyebrow {
-  margin: 6px 0 0;
-  color: var(--muted);
-  letter-spacing: 0.14em;
-  font-size: 13px;
-}
-
-h1 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
 }
 
 .stats {
@@ -100,7 +87,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 16px;
+  padding-bottom: 8px;
 }
 
 .filters {
@@ -144,8 +131,7 @@ h1 {
   background: var(--card);
   border-radius: 28px;
   box-shadow: var(--shadow);
-  padding: 36px 40px 32px;
-  min-height: 460px;
+  padding: 28px 36px 24px;
 }
 
 .card-head {
@@ -437,7 +423,7 @@ h1 {
 }
 
 @media (max-width: 700px) {
-  .card { padding: 24px 20px; min-height: 0; }
+  .card { padding: 24px 20px; }
   .senses li { grid-template-columns: 72px 1fr; font-size: 18px; }
   .sentence { font-size: 18px; }
   .sentence-zh { font-size: 13px; }

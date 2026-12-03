@@ -3,14 +3,12 @@ const LEVEL_KEY = "vocab-level";
 const LEVELS = {
   junior: {
     label: "初中",
-    eyebrow: "上海初中英语",
     marks: "junior-vocab-marks",
     index: "junior-vocab-index",
     filter: "junior-vocab-filter",
   },
   senior: {
     label: "高中",
-    eyebrow: "上海高考英语",
     marks: "gaokao-vocab-marks",
     index: "gaokao-vocab-index",
     filter: "gaokao-vocab-filter",
@@ -48,7 +46,6 @@ const jumpHintEl = document.querySelector("#jump-hint");
 const statsEl = document.querySelector("#stats");
 const filtersEl = document.querySelector("#filters");
 const startEl = document.querySelector("#start");
-const eyebrowEl = document.querySelector("#eyebrow");
 const levelsEl = document.querySelector("#levels");
 const exampleBlockEl = document.querySelector("#example-block");
 const cardEl = document.querySelector("#card");
@@ -77,7 +74,6 @@ function loadLevel() {
   words = (window.WORD_LISTS && window.WORD_LISTS[level]) || [];
   marks = loadMarks();
   filter = localStorage.getItem(levelKeys().filter) || "all";
-  eyebrowEl.textContent = levelKeys().eyebrow;
   levelsEl.querySelectorAll("button").forEach((button) => {
     const active = button.dataset.level === level;
     button.classList.toggle("active", active);
