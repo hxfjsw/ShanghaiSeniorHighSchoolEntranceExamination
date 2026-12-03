@@ -1,7 +1,21 @@
-const MARK_KEY = "gaokao-vocab-marks";
-const INDEX_KEY = "gaokao-vocab-index";
-const FILTER_KEY = "gaokao-vocab-filter";
-const REVEAL_KEY = "gaokao-vocab-reveal";
+const DICTATION_KEY = "vocab-dictation";
+const LEVEL_KEY = "vocab-level";
+const LEVELS = {
+  junior: {
+    label: "初中",
+    eyebrow: "上海初中英语",
+    marks: "junior-vocab-marks",
+    index: "junior-vocab-index",
+    filter: "junior-vocab-filter",
+  },
+  senior: {
+    label: "高中",
+    eyebrow: "上海高考英语",
+    marks: "gaokao-vocab-marks",
+    index: "gaokao-vocab-index",
+    filter: "gaokao-vocab-filter",
+  },
+};
 const FILTERS = [
   ["all", "全部"],
   ["unknown", "不会"],
@@ -10,14 +24,16 @@ const FILTERS = [
   ["unmarked", "未标记"],
 ];
 
-const words = window.WORD_LIST || [];
-let marks = loadMarks();
-let filter = localStorage.getItem(FILTER_KEY) || "all";
+let level = localStorage.getItem(LEVEL_KEY) === "junior" ? "junior" : "senior";
+let words = [];
+let marks = {};
+let filter = "all";
 let order = [];
 let cursor = 0;
 let started = false;
 let speakToken = 0;
-let revealed = localStorage.getItem(REVEAL_KEY) !== "0";
+let dictation = localStorage.getItem(DICTATION_KEY) === "1";
+let revealed = false;
 
 const wordEl = document.querySelector("#word");
 const phoneticEl = document.querySelector("#phonetic");
@@ -25,24 +41,48 @@ const sensesEl = document.querySelector("#senses");
 const exampleEl = document.querySelector("#example");
 const exampleZhEl = document.querySelector("#example-zh");
 const progressEl = document.querySelector("#progress");
+const jumpEl = document.querySelector("#jump");
+const jumpFormEl = document.querySelector("#jump-form");
+const jumpInputEl = document.querySelector("#jump-input");
+const jumpHintEl = document.querySelector("#jump-hint");
 const statsEl = document.querySelector("#stats");
 const filtersEl = document.querySelector("#filters");
 const startEl = document.querySelector("#start");
+const eyebrowEl = document.querySelector("#eyebrow");
+const levelsEl = document.querySelector("#levels");
+const exampleBlockEl = document.querySelector("#example-block");
 const cardEl = document.querySelector("#card");
 const peekEl = document.querySelector("#peek");
+const dictationEl = document.querySelector("#dictation");
 const speakWordEl = document.querySelector("#speak-word");
 const speakExampleEl = document.querySelector("#speak-example");
 
+function levelKeys() {
+  return LEVELS[level];
+}
+
 function loadMarks() {
   try {
-    return JSON.parse(localStorage.getItem(MARK_KEY) || "{}");
+    return JSON.parse(localStorage.getItem(levelKeys().marks) || "{}");
   } catch {
     return {};
   }
 }
 
 function saveMarks() {
-  localStorage.setItem(MARK_KEY, JSON.stringify(marks));
+  localStorage.setItem(levelKeys().marks, JSON.stringify(marks));
+}
+
+function loadLevel() {
+  words = (window.WORD_LISTS && window.WORD_LISTS[level]) || [];
+  marks = loadMarks();
+  filter = localStorage.getItem(levelKeys().filter) || "all";
+  eyebrowEl.textContent = levelKeys().eyebrow;
+  levelsEl.querySelectorAll("button").forEach((button) => {
+    const active = button.dataset.level === level;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", active ? "true" : "false");
+  });
 }
 
 function visibleWords() {
@@ -56,7 +96,7 @@ function visibleWords() {
 
 function rebuildOrder(preferredWord) {
   order = visibleWords();
-  const saved = preferredWord || localStorage.getItem(INDEX_KEY);
+  const saved = preferredWord || localStorage.getItem(levelKeys().index);
   const found = order.findIndex((item) => item.word === saved);
   cursor = found >= 0 ? found : 0;
 }
@@ -70,8 +110,9 @@ function renderFilters() {
     button.className = id === filter ? "active" : "";
     button.addEventListener("click", () => {
       filter = id;
-      localStorage.setItem(FILTER_KEY, filter);
+      localStorage.setItem(levelKeys().filter, filter);
       rebuildOrder(current()?.word);
+      revealed = false;
       render();
       if (started) speakCurrent();
     });
@@ -96,11 +137,15 @@ function current() {
 }
 
 function applyReveal() {
-  cardEl.classList.toggle("concealed", !revealed);
+  const concealed = dictation && !revealed;
+  cardEl.classList.toggle("concealed", concealed);
+  peekEl.hidden = !dictation;
   peekEl.setAttribute("aria-pressed", revealed ? "true" : "false");
   const label = revealed ? "隐藏单词和例句" : "显示单词和例句";
   peekEl.setAttribute("aria-label", label);
   peekEl.title = label;
+  dictationEl.classList.toggle("active", dictation);
+  dictationEl.setAttribute("aria-pressed", dictation ? "true" : "false");
 }
 
 function render() {
@@ -113,12 +158,14 @@ function render() {
   });
   if (!item) {
     progressEl.textContent = "0 / 0";
+    progressEl.disabled = true;
     wordEl.textContent = "这一组没有单词";
     wordEl.className = "word empty";
     phoneticEl.textContent = "";
     sensesEl.replaceChildren();
     exampleEl.textContent = "";
     exampleZhEl.textContent = "";
+    exampleBlockEl.hidden = true;
     speakWordEl.disabled = true;
     speakExampleEl.disabled = true;
     return;
@@ -126,6 +173,7 @@ function render() {
   speakWordEl.disabled = false;
   speakExampleEl.disabled = !item.example;
   wordEl.className = "word";
+  progressEl.disabled = false;
   progressEl.textContent = `${cursor + 1} / ${order.length}`;
   wordEl.textContent = item.word;
   phoneticEl.textContent = item.phonetic || "暂无音标";
@@ -142,7 +190,19 @@ function render() {
   }
   exampleEl.textContent = item.example;
   exampleZhEl.textContent = item.exampleZh || "";
-  localStorage.setItem(INDEX_KEY, item.word);
+  exampleBlockEl.hidden = !item.example;
+  localStorage.setItem(levelKeys().index, item.word);
+}
+
+function setLevel(next) {
+  if (!LEVELS[next] || next === level) return;
+  level = next;
+  localStorage.setItem(LEVEL_KEY, level);
+  loadLevel();
+  revealed = false;
+  rebuildOrder();
+  render();
+  if (started) speakCurrent();
 }
 
 const CLEAR_VOICES = ["samantha", "kathy", "karen", "moira", "daniel"];
@@ -228,11 +288,39 @@ function beginSpeaking(parts) {
   speakParts(parts);
 }
 
+function jumpTo(number) {
+  const target = Number(number);
+  if (!order.length || !Number.isInteger(target) || target < 1 || target > order.length) return false;
+  cursor = target - 1;
+  revealed = false;
+  render();
+  if (started) speakCurrent();
+  return true;
+}
+
+function openJump() {
+  if (!order.length) return;
+  jumpInputEl.min = "1";
+  jumpInputEl.max = String(order.length);
+  jumpInputEl.value = String(cursor + 1);
+  jumpHintEl.textContent = `输入 1 到 ${order.length}`;
+  jumpEl.showModal();
+  jumpInputEl.select();
+}
+
 function move(step) {
   if (!order.length) return;
   cursor = (cursor + step + order.length) % order.length;
+  revealed = false;
   render();
   if (started) speakCurrent();
+}
+
+function setDictation(next) {
+  dictation = next;
+  revealed = false;
+  localStorage.setItem(DICTATION_KEY, dictation ? "1" : "0");
+  render();
 }
 
 function mark(value) {
@@ -243,11 +331,25 @@ function mark(value) {
   render();
 }
 
+levelsEl.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (button) setLevel(button.dataset.level);
+});
+
+dictationEl.addEventListener("click", () => setDictation(!dictation));
+
 peekEl.addEventListener("click", () => {
+  if (!dictation) return;
   revealed = !revealed;
-  localStorage.setItem(REVEAL_KEY, revealed ? "1" : "0");
   applyReveal();
 });
+
+progressEl.addEventListener("click", openJump);
+jumpFormEl.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (jumpTo(jumpInputEl.value)) jumpEl.close();
+});
+document.querySelector("#jump-cancel").addEventListener("click", () => jumpEl.close());
 
 document.querySelector("#prev").addEventListener("click", () => move(-1));
 document.querySelector("#next").addEventListener("click", () => move(1));
@@ -270,6 +372,7 @@ startEl.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (event) => {
+  if (jumpEl.open) return;
   if (event.key === "ArrowLeft") move(-1);
   if (event.key === "ArrowRight") move(1);
   if (event.key === "1") mark("unknown");
@@ -285,5 +388,6 @@ document.addEventListener("keydown", (event) => {
 
 window.speechSynthesis?.getVoices?.();
 window.speechSynthesis?.addEventListener?.("voiceschanged", () => {});
+loadLevel();
 rebuildOrder();
 render();

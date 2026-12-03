@@ -3,24 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>高考词汇背诵</title>
+  <title>背单词</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="top">
     <div>
-      <p class="eyebrow">上海高考英语</p>
+      <div class="levels" id="levels" role="tablist">
+        <button type="button" role="tab" data-level="junior">初中</button>
+        <button type="button" role="tab" data-level="senior">高中</button>
+      </div>
       <h1>背单词</h1>
+      <p class="eyebrow" id="eyebrow">上海高考英语</p>
     </div>
     <div class="stats" id="stats"></div>
   </header>
 
-  <div class="filters" id="filters"></div>
+  <div class="toolbar">
+    <div class="filters" id="filters"></div>
+    <button type="button" id="dictation" class="dictation" aria-pressed="false">默写模式</button>
+  </div>
 
   <main>
     <article class="card" id="card">
       <div class="card-head">
-        <p class="progress" id="progress"></p>
+        <button type="button" class="progress" id="progress" title="跳转到第几个"></button>
         <button type="button" id="peek" class="peek" aria-pressed="true" aria-label="隐藏单词和例句" title="隐藏单词和例句">
           <svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M2.2 12S5.8 6.2 12 6.2 21.8 12 21.8 12 18.2 17.8 12 17.8 2.2 12 2.2 12z"/>
@@ -46,7 +53,7 @@
       </div>
       <p class="phonetic" id="phonetic"></p>
       <ul class="senses" id="senses"></ul>
-      <section class="example">
+      <section class="example" id="example-block">
         <p class="label">例句</p>
         <div class="sentence-row">
           <p class="sentence" id="example"></p>
@@ -75,6 +82,18 @@
   </main>
 
   <button type="button" class="start" id="start">开始背诵</button>
+
+  <dialog class="jump" id="jump">
+    <form id="jump-form">
+      <label for="jump-input">跳转到第几个</label>
+      <input id="jump-input" type="number" inputmode="numeric" min="1" required />
+      <p class="jump-hint" id="jump-hint"></p>
+      <div class="jump-actions">
+        <button type="button" id="jump-cancel">取消</button>
+        <button type="submit">跳转</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="words.js"></script>
   <script src="app.js"></script>
